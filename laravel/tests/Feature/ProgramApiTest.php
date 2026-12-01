@@ -7,6 +7,8 @@ use App\Models\User;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProgramApiTest extends TestCase
@@ -121,6 +123,94 @@ class ProgramApiTest extends TestCase
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['nama', 'deskripsi']);
+    }
+
+    public function test_authenticated_user_can_upload_and_replace_a_program_image(): void
+    {
+        Storage::fake('public');
+        $this->withToken($this->jwtForUser(User::factory()->create()));
+
+        $created = $this->post('/api/programs', [
+            'nama' => 'Program dengan Gambar',
+            'deskripsi' => 'Deskripsi program.',
+            'image' => UploadedFile::fake()->image('program.jpg'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('data.nama', 'Program dengan Gambar');
+
+        $imagePath = $created->json('data.image');
+        $this->assertIsString($imagePath);
+        $this->assertStringStartsWith('programs/', $imagePath);
+        $this->assertStringEndsWith($imagePath, $created->json('data.image_url'));
+        Storage::disk('public')->assertExists($imagePath);
+
+        $program = Program::query()->where('nama', 'Program dengan Gambar')->firstOrFail();
+        $this->getJson('/api/programs')
+            ->assertOk()
+            ->assertJsonPath('data.0.image_url', $created->json('data.image_url'));
+        $this->getJson('/api/programs/'.$program->id)
+            ->assertOk()
+            ->assertJsonPath('data.image_url', $created->json('data.image_url'));
+        $this->patchJson('/api/programs/'.$program->id, [
+            'deskripsi' => 'Deskripsi diperbarui tanpa mengganti gambar.',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.image', $imagePath);
+
+        $updated = $this->post('/api/programs/'.$program->id, [
+            '_method' => 'PATCH',
+            'image' => UploadedFile::fake()->image('program-baru.png'),
+        ], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $newImagePath = $updated->json('data.image');
+        $this->assertNotSame($imagePath, $newImagePath);
+        Storage::disk('public')->assertMissing($imagePath);
+        Storage::disk('public')->assertExists($newImagePath);
+
+        $this->deleteJson('/api/programs/'.$program->id)
+            ->assertOk();
+        Storage::disk('public')->assertMissing($newImagePath);
+    }
+
+    public function test_program_image_validation_rejects_non_images_and_files_over_two_megabytes(): void
+    {
+        Storage::fake('public');
+        $this->withToken($this->jwtForUser(User::factory()->create()));
+
+        $this->post('/api/programs', [
+            'nama' => 'Program Invalid',
+            'deskripsi' => 'Deskripsi program.',
+            'image' => UploadedFile::fake()->createWithContent('dokumen.txt', 'bukan gambar'),
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['image']);
+
+        $this->post('/api/programs', [
+            'nama' => 'Program Terlalu Besar',
+            'deskripsi' => 'Deskripsi program.',
+            'image' => UploadedFile::fake()->image('besar.jpg')->size(2049),
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['image']);
+    }
+
+    public function test_program_page_displays_the_uploaded_image(): void
+    {
+        Storage::fake('public');
+        $imagePath = 'programs/pendidikan.jpg';
+        Storage::disk('public')->put($imagePath, 'fake-image-content');
+
+        Program::create([
+            'nama' => 'Pendidikan',
+            'deskripsi' => 'Program pendidikan.',
+            'image' => $imagePath,
+        ]);
+
+        $this->get('/programs')
+            ->assertOk()
+            ->assertSee('src="'.asset('storage/'.$imagePath).'"', false)
+            ->assertSee('alt="Pendidikan"', false);
     }
 
     public function test_all_program_endpoints_reject_missing_jwt(): void
