@@ -21,6 +21,21 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Programs API
+
+The Laravel application exposes JWT-protected program endpoints under `/api/programs`.
+Set `JWT_SECRET` to a private, high-entropy secret and configure `CORS_ALLOWED_ORIGINS`
+in `.env` to the exact origin of the frontend (for example,
+`CORS_ALLOWED_ORIGINS=http://localhost:3000`). The CORS policy applies to `api/*` and
+does not enable cookie credentials.
+
+Run the Laravel server with `php artisan serve`. Open `/programs` to use the included
+API client: log in with an existing user account, then list, create, edit, or delete
+programs. A separate frontend can use the same endpoints with an `Authorization: Bearer
+<token>` header. `POST /api/login` returns the JWT; authenticated CRUD routes accept
+JSON or multipart form data. Run `php artisan test --filter=ProgramApiTest` to test
+authentication, CRUD, and CORS behavior.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.

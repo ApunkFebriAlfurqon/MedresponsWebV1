@@ -15,6 +15,29 @@ class ProgramApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_cors_preflight_allows_the_configured_frontend_origin(): void
+    {
+        $response = $this->call('OPTIONS', '/api/programs', [], [], [], [
+            'HTTP_ORIGIN' => 'http://localhost:3000',
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization,content-type,accept',
+        ]);
+
+        $response->assertNoContent();
+        $response->assertHeader('Access-Control-Allow-Origin', 'http://localhost:3000');
+        $this->assertStringContainsString(
+            'POST',
+            (string) $response->headers->get('Access-Control-Allow-Methods'),
+        );
+    }
+
+    public function test_cors_does_not_allow_an_unconfigured_frontend_origin(): void
+    {
+        $this->getJson('/api/programs', ['Origin' => 'http://localhost:4200'])
+            ->assertUnauthorized()
+            ->assertHeaderMissing('Access-Control-Allow-Origin');
+    }
+
     public function test_user_can_login_and_receive_a_jwt_token(): void
     {
         $user = User::factory()->create(['password' => 'correct-password']);
@@ -195,22 +218,15 @@ class ProgramApiTest extends TestCase
             ->assertJsonValidationErrors(['image']);
     }
 
-    public function test_program_page_displays_the_uploaded_image(): void
+    public function test_program_page_provides_the_api_crud_client(): void
     {
-        Storage::fake('public');
-        $imagePath = 'programs/pendidikan.jpg';
-        Storage::disk('public')->put($imagePath, 'fake-image-content');
-
-        Program::create([
-            'nama' => 'Pendidikan',
-            'deskripsi' => 'Program pendidikan.',
-            'image' => $imagePath,
-        ]);
-
         $this->get('/programs')
             ->assertOk()
-            ->assertSee('src="'.asset('storage/'.$imagePath).'"', false)
-            ->assertSee('alt="Pendidikan"', false);
+            ->assertSee('id="login-form"', false)
+            ->assertSee('id="program-editor"', false)
+            ->assertSee('id="program-list"', false)
+            ->assertSee("apiRequest('/programs')", false)
+            ->assertSee("method: 'DELETE'", false);
     }
 
     public function test_all_program_endpoints_reject_missing_jwt(): void
