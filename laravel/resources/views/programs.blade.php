@@ -236,7 +236,7 @@
             const formData = new FormData(programForm);
             const id = formData.get('id');
             formData.delete('id');
-            if (id) formData.append('_method', 'PATCH');
+            if (id) formData.append('_method', 'PUT');
             await apiRequest(id ? `/programs/${id}` : '/programs', {
                 method: 'POST',
                 body: formData,

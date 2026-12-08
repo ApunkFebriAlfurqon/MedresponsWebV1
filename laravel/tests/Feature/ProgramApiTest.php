@@ -181,7 +181,9 @@ class ProgramApiTest extends TestCase
             ->assertJsonPath('data.image', $imagePath);
 
         $updated = $this->post('/api/programs/'.$program->id, [
-            '_method' => 'PATCH',
+            '_method' => 'PUT',
+            'nama' => 'Program dengan Gambar',
+            'deskripsi' => 'Deskripsi program.',
             'image' => UploadedFile::fake()->image('program-baru.png'),
         ], ['Accept' => 'application/json'])
             ->assertOk();
@@ -226,6 +228,7 @@ class ProgramApiTest extends TestCase
             ->assertSee('id="program-editor"', false)
             ->assertSee('id="program-list"', false)
             ->assertSee("apiRequest('/programs', { method: 'GET' })", false)
+            ->assertSee("formData.append('_method', 'PUT')", false)
             ->assertSee("method: 'DELETE'", false);
     }
 
