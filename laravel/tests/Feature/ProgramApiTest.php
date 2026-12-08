@@ -225,7 +225,7 @@ class ProgramApiTest extends TestCase
             ->assertSee('id="login-form"', false)
             ->assertSee('id="program-editor"', false)
             ->assertSee('id="program-list"', false)
-            ->assertSee("apiRequest('/programs')", false)
+            ->assertSee("apiRequest('/programs', { method: 'GET' })", false)
             ->assertSee("method: 'DELETE'", false);
     }
 

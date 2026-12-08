@@ -177,9 +177,10 @@
     }
 
     async function loadPrograms() {
-        const result = await apiRequest('/programs');
-        renderPrograms(result.data || []);
-        setStatus(`${result.data.length} program dimuat dari API.`);
+        const result = await apiRequest('/programs', { method: 'GET' });
+        const programs = Array.isArray(result.data) ? result.data : [];
+        renderPrograms(programs);
+        setStatus(`GET /api/programs berhasil: ${programs.length} program ditampilkan.`);
     }
 
     function resetEditor() {
