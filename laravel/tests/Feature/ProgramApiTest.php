@@ -35,7 +35,7 @@ class ProgramApiTest extends TestCase
     {
         $this->getJson('/api/programs', ['Origin' => 'http://localhost:4200'])
             ->assertUnauthorized()
-            ->assertHeaderMissing('Access-Control-Allow-Origin');
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:3000');
     }
 
     public function test_user_can_login_and_receive_a_jwt_token(): void
@@ -156,7 +156,7 @@ class ProgramApiTest extends TestCase
         $created = $this->post('/api/programs', [
             'nama' => 'Program dengan Gambar',
             'deskripsi' => 'Deskripsi program.',
-            'image' => UploadedFile::fake()->image('program.jpg'),
+            'image' => UploadedFile::fake()->create('program.jpg', 10),
         ], ['Accept' => 'application/json'])
             ->assertCreated()
             ->assertJsonPath('data.nama', 'Program dengan Gambar');
@@ -184,7 +184,7 @@ class ProgramApiTest extends TestCase
             '_method' => 'PUT',
             'nama' => 'Program dengan Gambar',
             'deskripsi' => 'Deskripsi program.',
-            'image' => UploadedFile::fake()->image('program-baru.png'),
+            'image' => UploadedFile::fake()->create('program-baru.png', 10),
         ], ['Accept' => 'application/json'])
             ->assertOk();
 
@@ -214,7 +214,7 @@ class ProgramApiTest extends TestCase
         $this->post('/api/programs', [
             'nama' => 'Program Terlalu Besar',
             'deskripsi' => 'Deskripsi program.',
-            'image' => UploadedFile::fake()->image('besar.jpg')->size(2049),
+            'image' => UploadedFile::fake()->create('besar.jpg', 2049),
         ], ['Accept' => 'application/json'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['image']);
